@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Token Launchpad - X Layer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="https://woofingjace.com/images/jace.png" type="image/x-icon">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; background: #121212; color: #E6E6E6; padding: 20px; min-height: 100vh; line-height: 1.5; }
+        .container { max-width: 1100px; margin: 0 auto; padding: 30px; background: #1A1A1A; border-radius: 12px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5); }
+        h1 { text-align: center; color: #cccccc; font-size: clamp(1.8em, 5vw, 2.5em); margin-bottom: 25px; font-weight: 700; text-transform: uppercase; }
+        .section { background: #222222; padding: 20px; margin-bottom: 20px; border-radius: 8px; border: 1px solid #cccccc; }
+        h2 { color: #cccccc; font-size: clamp(1.2em, 3.5vw, 1.6em); margin-bottom: 15px; font-weight: 600; }
+        .button { background: #333333; color: #ffffff; padding: 10px 20px; border: none; border-radius: 6px; font-weight: 600; font-size: 1em; cursor: pointer; transition: background 0.3s ease, transform 0.2s ease; margin: 5px; }
+        .button:hover { background: #555555; transform: translateY(-2px); }
+        .button:disabled { background: #444444; color: #777777; cursor: not-allowed; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #cccccc; border-radius: 6px; background: #2A2A2A; color: #E6E6E6; font-size: 1em; }
+        input::placeholder { color: #666666; }
+        .status { margin-top: 10px; font-size: 0.9em; color: #cccccc; }
+        .wallet-info { color: #cccccc; font-weight: 600; word-break: break-all; }
+        .output-box { background: #2A2A2A; padding: 15px; border-radius: 6px; margin-bottom: 15px; word-break: break-all; font-size: 0.9em; color: #E6E6E6; }
+        .output-box label { display: block; font-size: 0.9em; margin-bottom: 5px; color: #cccccc; }
+        .footer { text-align: center; margin-top: 30px; font-size: 0.85em; color: #666666; }
+        .footer a { color: #cccccc; text-decoration: none; }
+        .footer a:hover { text-decoration: underline; }
+        .how-it-works { background: #222222; padding: 20px; border-radius: 8px; border: 1px solid #cccccc; margin-top: 20px; }
+        .how-it-works ul { list-style-type: disc; padding-left: 20px; margin-top: 10px; }
+        .how-it-works li { margin-bottom: 12px; font-size: 0.9em; }
+        .how-it-works .highlight { color: #cccccc; font-weight: 600; }
+        .loading { opacity: 0.7; pointer-events: none; }
+        .countdown { margin-top: 10px; font-size: 0.9em; color: #cccccc; }
+        @media (max-width: 768px) {
+            .container { padding: 15px; }
+            .section, .how-it-works { padding: 15px; }
+            .button { width: 100%; padding: 12px; margin: 8px 0; }
+            .how-it-works ul { padding-left: 15px; }
+            .how-it-works li { font-size: 0.85em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Token Launchpad</h1>
+        <div class="section">
+            <h2>Connect to X Layer</h2>
+            <button id="connectButton" class="button">Connect Wallet</button>
+            <p>Wallet: <span id="walletAddress" class="wallet-info">Not connected</span></p>
+            <div id="networkStatus" class="status">Click to connect...</div>
+        </div>
+        <div class="section" id="createTokenSection">
+            <h2>Create Token</h2>
+            <input type="text" id="tokenName" placeholder="Token Name (e.g., MyToken)">
+            <input type="text" id="tokenSymbol" placeholder="Token Symbol (e.g., MTK)">
+            <button id="createToken" class="button">Create Token</button>
+            <div class="output-box">
+                <label>Created Token Address</label>
+                <span id="tokenAddress">Enter token details to create</span>
+            </div>
+            <button id="copyTokenAddressButton" class="button" disabled>Copy Token Address</button>
+            <div id="createStatus" class="status"></div>
+        </div>
+        <div class="section" id="interactTokenSection">
+            <h2>Interact with Token</h2>
+            <input type="text" id="contractAddressInput" placeholder="Enter Token Contract Address">
+            <button id="loadContractButton" class="button">Load Contract</button>
+            <div class="output-box">
+                <label>Token Details</label>
+                <span id="tokenDetails">Load a contract to see details</span>
+            </div>
+            <div class="output-box">
+                <label>User Contribution</label>
+                <span id="userContribution">Connect wallet and load contract to see your contribution</span>
+            </div>
+            <div class="output-box">
+                <label>Claimable LP Tokens</label>
+                <span id="claimableLP">Connect wallet and load contract to see claimable LP</span>
+            </div>
+            <div class="countdown" id="withdrawalCountdown"></div>
+            <input type="text" id="contributeAmount" placeholder="Amount to Contribute (OKB, multiples of 0.01)">
+            <button id="contributeButton" class="button" disabled>Contribute OKB</button>
+            <button id="refundButton" class="button" disabled>Request Refund</button>
+            <button id="withdrawLPButton" class="button" disabled>Withdraw LP Tokens</button>
+            <div id="interactStatus" class="status"></div>
+        </div>
+        <div class="how-it-works">
+            <h2>How It Works?</h2>
+            <p>Create and manage your tokens on X Layer with our Launchpad!</p>
+            <ul>
+                <li><strong>Connect Your Wallet</strong>: Use MetaMask to connect to X Layer (chain ID: 196). Ensure enough <span class="highlight">OKB</span> for gas fees and contributions.</li>
+                <li><strong>Create Token</strong>: Enter a token name and symbol to deploy a new token contract using the TokenFactory.</li>
+                <li><strong>Contribute OKB</strong>: Contribute OKB (in multiples of 0.01) to an existing token contract to participate in its liquidity pool. Total contributions must reach 100 OKB to launch.</li>
+                <li><strong>Refund</strong>: Request a refund of your OKB contribution before the token launches.</li>
+                <li><strong>Withdraw LP</strong>: After launch, withdraw your share of LP tokens after a 30-day delay or when withdrawal is enabled.</li>
+                <li><strong>Secure & Low-Cost</strong>: Transactions are processed on X Layer with low gas fees in OKB.</li>
+            </ul>
+        </div>
+        <div class="footer">
+            Powered by <a href="https://www.okx.com/web3/explorer/xlayer" target="_blank">X Layer</a> | Token Launchpad © 2025
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/web3@1.7.0/dist/web3.min.js"></script>
+    <script>
+        let web3, accounts, tokenFactoryContract, tokenContract;
+        const FACTORY_ADDRESS = '0x90344Ac32607A7F8c1c8A02609Cc4A06c642a0F9';
+        const ROUTER_ADDRESS = '0xdf7837e3E180CeAdE46133946cb1c7c9ECB47F8E';
+        const PAIR_FACTORY_ADDRESS = '0x40E9fC0A18ccfDc87C19A1bA5b7F84FC51879600';
+        const xLayer = { chainId: 196, name: 'X Layer mainnet', explorerUrl: 'https://www.okx.com/web3/explorer/xlayer', rpcUrl: 'https://rpc.xlayer.tech' };
+
+        const tokenFactoryABI = [
+            {"inputs":[{"internalType":"string","name":"name","type":"string"},{"internalType":"string","name":"symbol","type":"string"},{"internalType":"address","name":"router","type":"address"},{"internalType":"address","name":"pairFactory","type":"address"}],"name":"createToken","outputs":[{"internalType":"address","name":"token","type":"address"}],"stateMutability":"nonpayable","type":"function"},
+            {"inputs":[{"internalType":"address","name":"creator","type":"address"},{"internalType":"uint256","name":"count","type":"uint256"}],"name":"getLatestTokens","outputs":[{"internalType":"address[]","name":"","type":"address[]"}],"stateMutability":"view","type":"function"},
+            {"inputs":[{"internalType":"address","name":"creator","type":"address"}],"name":"getAllTokensCreatedBy","outputs":[{"internalType":"address[]","name":"","type":"address[]"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"getTotalTokensCreated","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"token","type":"address"},{"indexed":false,"internalType":"string","name":"name","type":"string"},{"indexed":false,"internalType":"string","name":"symbol","type":"string"},{"indexed":true,"internalType":"address","name":"creator","type":"address"}],"name":"TokenCreated","type":"event"}
+        ];
+
+        const tokenABI = [
+            {"inputs":[{"internalType":"address","name":"_router","type":"address"},{"internalType":"address","name":"_factory","type":"address"},{"internalType":"string","name":"name_","type":"string"},{"internalType":"string","name":"symbol_","type":"string"},{"internalType":"address","name":"_owner","type":"address"}],"stateMutability":"nonpayable","type":"constructor"},
+            {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"user","type":"address"},{"indexed":false,"internalType":"uint256","name":"okbAmount","type":"uint256"}],"name":"Contributed","type":"event"},
+            {"anonymous":false,"inputs":[{"indexed":false,"internalType":"uint256","name":"tokenAmount","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"okbAmount","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"liquidity","type":"uint256"}],"name":"Launched","type":"event"},
+            {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"user","type":"address"},{"indexed":false,"internalType":"uint256","name":"lpAmount","type":"uint256"}],"name":"LPWithdrawn","type":"event"},
+            {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"user","type":"address"},{"indexed":false,"internalType":"uint256","name":"okbAmount","type":"uint256"}],"name":"Refunded","type":"event"},
+            {"inputs":[],"name":"LAUNCH_OKB_THRESHOLD","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"PRICE_PER_UNIT","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"TOTAL_LP_TOKENS","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"TOTAL_SUPPLY","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"WITHDRAWAL_DELAY","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[{"internalType":"address","name":"account","type":"address"}],"name":"balanceOf","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"contribute","outputs":[],"stateMutability":"payable","type":"function"},
+            {"inputs":[{"internalType":"address","name":"spender","type":"address"},{"internalType":"uint256","name":"subtractedValue","type":"uint256"}],"name":"decreaseAllowance","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"nonpayable","type":"function"},
+            {"inputs":[{"internalType":"address","name":"user","type":"address"}],"name":"getClaimableLP","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[{"internalType":"address","name":"spender","type":"address"},{"internalType":"uint256","name":"addedValue","type":"uint256"}],"name":"increaseAllowance","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"nonpayable","type":"function"},
+            {"inputs":[],"name":"launchTimestamp","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"launched","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},
+            {"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"okbContributed","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"pair","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"refund","outputs":[],"stateMutability":"nonpayable","type":"function"},
+            {"inputs":[],"name":"totalOKBContributed","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"value","type":"uint256"}],"name":"transfer","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"nonpayable","type":"function"},
+            {"inputs":[{"internalType":"address","name":"from","type":"address"},{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"value","type":"uint256"}],"name":"transferFrom","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"nonpayable","type":"function"},
+            {"inputs":[],"name":"withdrawLP","outputs":[],"stateMutability":"nonpayable","type":"function"},
+            {"inputs":[],"name":"withdrawalEnabled","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"name","outputs":[{"internalType":"string","name":"","type":"string"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"symbol","outputs":[{"internalType":"string","name":"","type":"string"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"totalSupply","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"}
+        ];
+
+        async function connectWallet() {
+            const status = document.getElementById('networkStatus');
+            try {
+                if (!window.ethereum) {
+                    status.innerHTML = 'No wallet detected. Please install <a href="https://metamask.io" target="_blank">MetaMask</a>.';
+                    throw new Error("No wallet detected");
+                }
+                status.innerText = "Connecting...";
+                web3 = new Web3(window.ethereum);
+                accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                if (!accounts.length) throw new Error("Please unlock your wallet or connect it.");
+                const chainId = await web3.eth.getChainId();
+                if (chainId !== 196) {
+                    try {
+                        await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0xc4' }] });
+                    } catch (switchError) {
+                        if (switchError.code === 4902) {
+                            await window.ethereum.request({
+                                method: 'wallet_addEthereumChain',
+                                params: [{
+                                    chainId: '0xc4',
+                                    chainName: 'X Layer mainnet',
+                                    nativeCurrency: { name: 'OKB', symbol: 'OKB', decimals: 18 },
+                                    rpcUrls: ['https://rpc.xlayer.tech'],
+                                    blockExplorerUrls: ['https://www.okx.com/web3/explorer/xlayer']
+                                }]
+                            });
+                        } else throw switchError;
+                    }
+                }
+                document.getElementById('walletAddress').innerText = `${accounts[0].slice(0, 6)}...${accounts[0].slice(-4)}`;
+                tokenFactoryContract = new web3.eth.Contract(tokenFactoryABI, FACTORY_ADDRESS);
+                status.innerText = "Connected to X Layer";
+                await updateUserData();
+            } catch (error) {
+                console.error(error);
+                status.innerText = "Failed to connect: " + error.message;
+            }
+        }
+
+        async function createToken() {
+            const section = document.getElementById('createTokenSection');
+            const status = document.getElementById('createStatus');
+            const tokenName = document.getElementById('tokenName').value.trim();
+            const tokenSymbol = document.getElementById('tokenSymbol').value.trim();
+            const tokenAddressOutput = document.getElementById('tokenAddress');
+            const copyTokenAddressButton = document.getElementById('copyTokenAddressButton');
+
+            if (!tokenName || !tokenSymbol) {
+                status.innerText = "Please enter both token name and symbol.";
+                return;
+            }
+            if (!accounts) {
+                status.innerText = "Please connect your wallet first!";
+                return;
+            }
+            try {
+                section.classList.add('loading');
+                status.innerText = "Creating token...";
+                const gas = await tokenFactoryContract.methods.createToken(tokenName, tokenSymbol, ROUTER_ADDRESS, PAIR_FACTORY_ADDRESS).estimateGas({ from: accounts[0] }).catch(() => 600000);
+                const tx = await tokenFactoryContract.methods.createToken(tokenName, tokenSymbol, ROUTER_ADDRESS, PAIR_FACTORY_ADDRESS).send({ from: accounts[0], gas: Math.floor(gas * 1.2) });
+                const tokenAddress = tx.events.TokenCreated.returnValues.token;
+                tokenAddressOutput.textContent = tokenAddress;
+                copyTokenAddressButton.disabled = false;
+                status.innerHTML = `Token created! Address: <a href="${xLayer.explorerUrl}/address/${tokenAddress}" target="_blank">${tokenAddress}</a>`;
+                document.getElementById('tokenName').value = '';
+                document.getElementById('tokenSymbol').value = '';
+            } catch (error) {
+                console.error(error);
+                status.innerText = "Failed to create token: " + (error.message.includes('revert') ? error.message.split('revert')[1]?.trim() || 'Unknown reason' : error.message);
+            } finally {
+                section.classList.remove('loading');
+            }
+        }
+
+        async function loadContract() {
+            const section = document.getElementById('interactTokenSection');
+            const status = document.getElementById('interactStatus');
+            const contractAddress = document.getElementById('contractAddressInput').value.trim();
+            const tokenDetails = document.getElementById('tokenDetails');
+
+            if (!web3.utils.isAddress(contractAddress)) {
+                status.innerText = "Invalid contract address.";
+                return;
+            }
+            if (!accounts) {
+                status.innerText = "Please connect your wallet first!";
+                return;
+            }
+            try {
+                section.classList.add('loading');
+                status.innerText = "Loading contract...";
+                tokenContract = new web3.eth.Contract(tokenABI, contractAddress);
+                const name = await tokenContract.methods.name().call();
+                const symbol = await tokenContract.methods.symbol().call();
+                const launched = await tokenContract.methods.launched().call();
+                const totalOKBContributed = web3.utils.fromWei(await tokenContract.methods.totalOKBContributed().call(), 'ether');
+                tokenDetails.textContent = `Name: ${name}, Symbol: ${symbol}, Launched: ${launched ? 'Yes' : 'No'}, Total OKB Contributed: ${totalOKBContributed} OKB`;
+                await updateUserData();
+                status.innerText = "Contract loaded successfully.";
+            } catch (error) {
+                console.error(error);
+                status.innerText = "Failed to load contract: " + (error.message.includes('revert') ? error.message.split('revert')[1]?.trim() || 'Unknown reason' : error.message);
+            } finally {
+                section.classList.remove('loading');
+            }
+        }
+
+        async function contribute() {
+            const section = document.getElementById('interactTokenSection');
+            const status = document.getElementById('interactStatus');
+            const amount = document.getElementById('contributeAmount').value.trim();
+            if (!tokenContract) {
+                status.innerText = "Please load a contract first!";
+                return;
+            }
+            if (!amount || isNaN(amount) || amount <= 0 || amount % 0.01 !== 0) {
+                status.innerText = "Invalid amount. Must be a multiple of 0.01 OKB.";
+                return;
+            }
+            try {
+                section.classList.add('loading');
+                status.innerText = "Contributing OKB...";
+                const weiAmount = web3.utils.toWei(amount, 'ether');
+                const gas = await tokenContract.methods.contribute().estimateGas({ from: accounts[0], value: weiAmount }).catch(() => 600000);
+                const tx = await tokenContract.methods.contribute().send({ from: accounts[0], value: weiAmount, gas: Math.floor(gas * 1.2) });
+                status.innerHTML = `Contributed ${amount} OKB! Tx: <a href="${xLayer.explorerUrl}/tx/${tx.transactionHash}" target="_blank">View on Explorer</a>`;
+                document.getElementById('contributeAmount').value = '';
+                await updateUserData();
+            } catch (error) {
+                console.error(error);
+                status.innerText = "Failed to contribute: " + (error.message.includes('revert') ? error.message.split('revert')[1]?.trim() || 'Unknown reason' : error.message);
+            } finally {
+                section.classList.remove('loading');
+            }
+        }
+
+        async function refund() {
+            const section = document.getElementById('interactTokenSection');
+            const status = document.getElementById('interactStatus');
+            if (!tokenContract) {
+                status.innerText = "Please load a contract first!";
+                return;
+            }
+            try {
+                section.classList.add('loading');
+                status.innerText = "Requesting refund...";
+                const gas = await tokenContract.methods.refund().estimateGas({ from: accounts[0] }).catch(() => 600000);
+                const tx = await tokenContract.methods.refund().send({ from: accounts[0], gas: Math.floor(gas * 1.2) });
+                status.innerHTML = `Refunded! Tx: <a href="${xLayer.explorerUrl}/tx/${tx.transactionHash}" target="_blank">View on Explorer</a>`;
+                await updateUserData();
+            } catch (error) {
+                console.error(error);
+                status.innerText = "Failed to refund: " + (error.message.includes('revert') ? error.message.split('revert')[1]?.trim() || 'Unknown reason' : error.message);
+            } finally {
+                section.classList.remove('loading');
+            }
+        }
+
+        async function withdrawLP() {
+            const section = document.getElementById('interactTokenSection');
+            const status = document.getElementById('interactStatus');
+            if (!tokenContract) {
+                status.innerText = "Please load a contract first!";
+                return;
+            }
+            try {
+                section.classList.add('loading');
+                status.innerText = "Withdrawing LP tokens...";
+                const gas = await tokenContract.methods.withdrawLP().estimateGas({ from: accounts[0] }).catch(() => 600000);
+                const tx = await tokenContract.methods.withdrawLP().send({ from: accounts[0], gas: Math.floor(gas * 1.2) });
+                status.innerHTML = `LP tokens withdrawn! Tx: <a href="${xLayer.explorerUrl}/tx/${tx.transactionHash}" target="_blank">View on Explorer</a>`;
+                await updateUserData();
+            } catch (error) {
+                console.error(error);
+                status.innerText = "Failed to withdraw LP: " + (error.message.includes('revert') ? error.message.split('revert')[1]?.trim() || 'Unknown reason' : error.message);
+            } finally {
+                section.classList.remove('loading');
+            }
+        }
+
+        async function updateUserData() {
+            if (!tokenContract || !accounts) return;
+            const userContributionOutput = document.getElementById('userContribution');
+            const claimableLPOutput = document.getElementById('claimableLP');
+            const withdrawalCountdown = document.getElementById('withdrawalCountdown');
+            const contributeButton = document.getElementById('contributeButton');
+            const refundButton = document.getElementById('refundButton');
+            const withdrawLPButton = document.getElementById('withdrawLPButton');
+
+            try {
+                const launched = await tokenContract.methods.launched().call();
+                const okbContributed = web3.utils.fromWei(await tokenContract.methods.okbContributed(accounts[0]).call(), 'ether');
+                const claimableLP = web3.utils.fromWei(await tokenContract.methods.getClaimableLP(accounts[0]).call(), 'ether');
+                userContributionOutput.textContent = `${okbContributed} OKB`;
+                claimableLPOutput.textContent = `${claimableLP} LP Tokens`;
+
+                contributeButton.disabled = launched || !accounts;
+                refundButton.disabled = launched || okbContributed == 0 || !accounts;
+
+                if (launched) {
+                    const launchTimestamp = await tokenContract.methods.launchTimestamp().call();
+                    const withdrawalEnabled = await tokenContract.methods.withdrawalEnabled().call();
+                    const withdrawalDelay = await tokenContract.methods.WITHDRAWAL_DELAY().call();
+                    const unlockTime = parseInt(launchTimestamp) + parseInt(withdrawalDelay);
+                    const currentTime = Math.floor(Date.now() / 1000);
+
+                    if (withdrawalEnabled || currentTime >= unlockTime) {
+                        withdrawLPButton.disabled = claimableLP == 0 || !accounts;
+                        withdrawalCountdown.textContent = withdrawalEnabled ? "Withdrawal enabled by owner." : "Withdrawal delay has passed.";
+                    } else {
+                        withdrawLPButton.disabled = true;
+                        const timeLeft = unlockTime - currentTime;
+                        const days = Math.floor(timeLeft / (24 * 60 * 60));
+                        const hours = Math.floor((timeLeft % (24 * 60 * 60)) / (60 * 60));
+                        const minutes = Math.floor((timeLeft % (60 * 60)) / 60);
+                        withdrawalCountdown.textContent = `LP withdrawal available in ${days}d ${hours}h ${minutes}m`;
+                    }
+                } else {
+                    withdrawLPButton.disabled = true;
+                    withdrawalCountdown.textContent = "Token not launched yet.";
+                }
+            } catch (error) {
+                console.error(error);
+                userContributionOutput.textContent = "Error fetching data";
+                claimableLPOutput.textContent = "Error fetching data";
+                withdrawalCountdown.textContent = "";
+            }
+        }
+
+        function copyToClipboard() {
+            const status = document.getElementById('createStatus');
+            const tokenAddress = document.getElementById('tokenAddress').textContent;
+            if (!web3.utils.isAddress(tokenAddress)) {
+                status.innerText = "No valid token address to copy.";
+                return;
+            }
+            const textArea = document.createElement('textarea');
+            textArea.value = tokenAddress;
+            textArea.style.position = 'fixed';
+            textArea.style.opacity = '0';
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                status.innerText = "Token address copied to clipboard.";
+            } catch (error) {
+                console.error("Copy failed:", error);
+                status.innerText = "Failed to copy token address. Select and copy manually.";
+            } finally {
+                document.body.removeChild(textArea);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('copyTokenAddressButton').disabled = true;
+            document.getElementById('connectButton').addEventListener('click', connectWallet);
+            document.getElementById('createToken').addEventListener('click', createToken);
+            document.getElementById('loadContractButton').addEventListener('click', loadContract);
+            document.getElementById('contributeButton').addEventListener('click', contribute);
+            document.getElementById('refundButton').addEventListener('click', refund);
+            document.getElementById('withdrawLPButton').addEventListener('click', withdrawLP);
+            document.getElementById('copyTokenAddressButton').addEventListener('click', copyToClipboard);
+            if (!window.location.protocol.startsWith('http')) document.getElementById('networkStatus').innerHTML = 'Please run this page via a local server (e.g., "npx serve") to connect MetaMask.';
+            else if (!window.ethereum) document.getElementById('networkStatus').innerHTML = 'No wallet detected. Please install <a href="https://metamask.io">MetaMask</a>.';
+            setInterval(updateUserData, 60000); // Update countdown every minute
+        });
+    </script>
+</body>
+</html>
