@@ -22,6 +22,11 @@
         .wallet-info { color: #cccccc; font-weight: 600; word-break: break-all; }
         .output-box { background: #2A2A2A; padding: 15px; border-radius: 6px; margin-bottom: 15px; word-break: break-all; font-size: 0.9em; color: #E6E6E6; }
         .output-box label { display: block; font-size: 0.9em; margin-bottom: 5px; color: #cccccc; }
+        .token-list { max-height: 300px; overflow-y: auto; padding: 10px; background: #2A2A2A; border-radius: 6px; }
+        .token-item { padding: 10px; border-bottom: 1px solid #333333; font-size: 0.9em; }
+        .token-item:last-child { border-bottom: none; }
+        .token-item a { color: #cccccc; text-decoration: none; }
+        .token-item a:hover { text-decoration: underline; }
         .footer { text-align: center; margin-top: 30px; font-size: 0.85em; color: #666666; }
         .footer a { color: #cccccc; text-decoration: none; }
         .footer a:hover { text-decoration: underline; }
@@ -37,6 +42,7 @@
             .button { width: 100%; padding: 12px; margin: 8px 0; }
             .how-it-works ul { padding-left: 15px; }
             .how-it-works li { font-size: 0.85em; }
+            .token-list { max-height: 200px; }
         }
     </style>
 </head>
@@ -60,6 +66,13 @@
             </div>
             <button id="copyTokenAddressButton" class="button" disabled>Copy Token Address</button>
             <div id="createStatus" class="status"></div>
+        </div>
+        <div class="section" id="createdTokensSection">
+            <h2>Your Latest 20 Tokens</h2>
+            <div class="token-list" id="createdTokensList">
+                <div class="token-item">Connect wallet to see your created tokens</div>
+            </div>
+            <div id="createdTokensStatus" class="status"></div>
         </div>
         <div class="section" id="interactTokenSection">
             <h2>Interact with Token</h2>
@@ -90,6 +103,7 @@
             <ul>
                 <li><strong>Connect Your Wallet</strong>: Use MetaMask to connect to X Layer (chain ID: 196). Ensure enough <span class="highlight">OKB</span> for gas fees and contributions.</li>
                 <li><strong>Create Token</strong>: Enter a token name and symbol to deploy a new token contract using the TokenFactory.</li>
+                <li><strong>View Created Tokens</strong>: See the latest 20 tokens you've created, with their addresses, names, and symbols.</li>
                 <li><strong>Contribute OKB</strong>: Contribute OKB (in multiples of 0.01) to an existing token contract to participate in its liquidity pool. Total contributions must reach 100 OKB to launch.</li>
                 <li><strong>Refund</strong>: Request a refund of your OKB contribution before the token launches.</li>
                 <li><strong>Withdraw LP</strong>: After launch, withdraw your share of LP tokens after a 30-day delay or when withdrawal is enabled.</li>
@@ -181,6 +195,7 @@
                 tokenFactoryContract = new web3.eth.Contract(tokenFactoryABI, FACTORY_ADDRESS);
                 status.innerText = "Connected to X Layer";
                 await updateUserData();
+                await updateCreatedTokens();
             } catch (error) {
                 console.error(error);
                 status.innerText = "Failed to connect: " + error.message;
@@ -214,11 +229,43 @@
                 status.innerHTML = `Token created! Address: <a href="${xLayer.explorerUrl}/address/${tokenAddress}" target="_blank">${tokenAddress}</a>`;
                 document.getElementById('tokenName').value = '';
                 document.getElementById('tokenSymbol').value = '';
+                await updateCreatedTokens();
             } catch (error) {
                 console.error(error);
                 status.innerText = "Failed to create token: " + (error.message.includes('revert') ? error.message.split('revert')[1]?.trim() || 'Unknown reason' : error.message);
             } finally {
                 section.classList.remove('loading');
+            }
+        }
+
+        async function updateCreatedTokens() {
+            const tokenList = document.getElementById('createdTokensList');
+            const status = document.getElementById('createdTokensStatus');
+            if (!accounts || !tokenFactoryContract) {
+                tokenList.innerHTML = '<div class="token-item">Connect wallet to see your created tokens</div>';
+                return;
+            }
+            try {
+                const tokens = await tokenFactoryContract.methods.getLatestTokens(accounts[0], 20).call();
+                if (!tokens.length) {
+                    tokenList.innerHTML = '<div class="token-item">No tokens created yet</div>';
+                    return;
+                }
+                tokenList.innerHTML = '';
+                for (const tokenAddress of tokens) {
+                    const tempContract = new web3.eth.Contract(tokenABI, tokenAddress);
+                    const name = await tempContract.methods.name().call();
+                    const symbol = await tempContract.methods.symbol().call();
+                    const tokenItem = document.createElement('div');
+                    tokenItem.className = 'token-item';
+                    tokenItem.innerHTML = `Name: ${name}, Symbol: ${symbol}, Address: <a href="${xLayer.explorerUrl}/address/${tokenAddress}" target="_blank">${tokenAddress.slice(0, 6)}...${tokenAddress.slice(-4)}</a>`;
+                    tokenList.appendChild(tokenItem);
+                }
+                status.innerText = `Showing ${tokens.length} of your latest created tokens`;
+            } catch (error) {
+                console.error(error);
+                status.innerText = "Failed to load created tokens: " + error.message;
+                tokenList.innerHTML = '<div class="token-item">Error loading tokens</div>';
             }
         }
 
@@ -413,6 +460,7 @@
             if (!window.location.protocol.startsWith('http')) document.getElementById('networkStatus').innerHTML = 'Please run this page via a local server (e.g., "npx serve") to connect MetaMask.';
             else if (!window.ethereum) document.getElementById('networkStatus').innerHTML = 'No wallet detected. Please install <a href="https://metamask.io">MetaMask</a>.';
             setInterval(updateUserData, 60000); // Update countdown every minute
+            setInterval(updateCreatedTokens, 60000); // Update token list every minute
         });
     </script>
 </body>
